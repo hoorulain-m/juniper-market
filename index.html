@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juniper Market | Supermarket demo</title>
+<style>
+  :root{--forest:#153b30;--green:#245b45;--mint:#e2efe5;--paper:#fcfaf4;--ink:#1b352c;--line:#d5e2d9;--muted:#52685e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+  button,input{font:inherit}
+  button,a,input{touch-action:manipulation}
+  :focus-visible{outline:3px solid #ae6224;outline-offset:3px}
+  button{cursor:pointer}
+  .wrap{width:min(1120px,calc(100% - 32px));margin:auto}
+  .notice{margin:0;padding:8px 12px;text-align:center;background:var(--forest);color:white;font-size:13px}
+  header{background:white;border-bottom:1px solid var(--line)}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 0}
+  .brand{font:700 clamp(24px,5vw,34px)/1.1 Georgia,serif;letter-spacing:-.04em}
+  .solid,.outline{padding:9px 14px;border-radius:9px;border:1px solid var(--green);font-weight:650}
+  .solid{background:var(--green);color:white}
+  .outline{background:white;color:var(--green)}
+  form{display:flex;gap:8px;padding-bottom:14px}
+  input[type=search]{flex:1;min-width:0;border:1px solid #9eb3a6;border-radius:9px;padding:10px 12px;color:var(--ink);background:#fafcf9}
+  .shortcut{display:flex;flex-wrap:wrap;gap:8px;padding:16px 0}
+  .chip{padding:7px 12px;border-radius:20px;border:1px solid var(--line);background:white;color:var(--green);font-size:14px;font-weight:650}
+  .chip[aria-pressed=true]{background:var(--forest);color:white}
+  .hero{display:grid;grid-template-columns:3fr 2fr;align-items:center;gap:12px;background:var(--mint);border-radius:18px;padding:clamp(23px,6vw,54px)}
+  h1,h2,h3,p{margin:0}
+  h1,h2,h3{font-family:Georgia,serif}
+  h1{font-size:clamp(34px,7vw,64px);line-height:1;letter-spacing:-.045em}
+  .hero p{margin:12px 0 17px;max-width:34ch}
+  .art{display:grid;place-items:center;min-height:135px;background:#f6e8ca;border-radius:50% 50% 18% 18%;font-size:clamp(42px,10vw,94px)}
+  .catalogue{padding:25px 0 30px}
+  h2{font-size:clamp(25px,5vw,36px)}
+  #summary{color:var(--muted);margin:5px 0 12px;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  article{display:flex;flex-direction:column;padding:13px;border-radius:13px;border:1px solid var(--line);background:white}
+  .product-art{display:grid;place-items:center;min-height:86px;border-radius:8px;background:#f1f5ed;font-size:40px;margin-bottom:9px}
+  h3{font-size:21px;line-height:1.15}
+  .meta{font-size:14px;color:var(--muted);margin:4px 0 10px}
+  .price{margin:auto 0 8px;font-weight:750}
+  .deal{color:#8a481c;font-size:13px}
+  footer{border-top:1px solid var(--line);padding:16px 0 26px;color:var(--muted);font-size:14px}
+  dialog{width:min(480px,calc(100% - 26px));max-height:85vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:20px;color:var(--ink)}
+  dialog::backdrop{background:#153b3088}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  ul{padding:0;list-style:none}
+  li{padding:10px 0;border-bottom:1px solid var(--line)}
+  #total{font-weight:750}
+  @media(max-width:540px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:3fr 1fr}.art{min-height:75px}.top .outline{padding:7px 10px}}
+  @media(max-width:350px){.grid,.hero{grid-template-columns:1fr}.art{display:none}}
+</style>
+</head>
+<body>
+<p class="notice">Fictional supermarket demo · No orders or payments</p>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <span class="brand">Juniper Market</span>
+      <button class="outline" id="basket-button" type="button">Basket (0)</button>
+    </div>
+    <form id="search-form" role="search">
+      <input id="search" type="search" aria-label="Search groceries" placeholder="Search groceries">
+      <button class="solid" type="submit">Search</button>
+    </form>
+  </div>
+</header>
+<main class="wrap">
+  <nav class="shortcut" aria-label="Grocery categories">
+    <button class="chip" type="button" data-filter="All" aria-pressed="true">All groceries</button>
+    <button class="chip" type="button" data-filter="Offers" aria-pressed="false">Offers</button>
+    <button class="chip" type="button" data-filter="Fresh" aria-pressed="false">Fresh produce</button>
+    <button class="chip" type="button" data-filter="Cupboard" aria-pressed="false">Cupboard</button>
+  </nav>
+  <section class="hero" aria-labelledby="seasonal">
+    <div>
+      <h1 id="seasonal">Stock up for winter.</h1>
+      <p>Fresh produce and cupboard staples for cosy meals at home.</p>
+      <button class="solid" id="browse-offers" type="button">Browse offers</button>
+    </div>
+    <div class="art" aria-hidden="true">🧺</div>
+  </section>
+  <section class="catalogue" id="catalogue" aria-labelledby="catalogue-title">
+    <h2 id="catalogue-title">Shop groceries</h2>
+    <p id="summary" role="status">3 products</p>
+    <div class="grid" id="products">
+      <article data-id="apples" data-category="Fresh" data-offer>
+        <div class="product-art" aria-hidden="true">🍎</div>
+        <h3>Gala apples</h3><p class="meta">Pack of 6</p>
+        <p class="price"><data value="185">£1.85</data> <span class="deal">Offer</span></p>
+        <button class="outline" type="button" data-add aria-label="Add Gala apples to basket">Add to basket</button>
+      </article>
+      <article data-id="oats" data-category="Cupboard">
+        <div class="product-art" aria-hidden="true">🌾</div>
+        <h3>Rolled oats</h3><p class="meta">1 kg</p>
+        <p class="price"><data value="140">£1.40</data></p>
+        <button class="outline" type="button" data-add aria-label="Add Rolled oats to basket">Add to basket</button>
+      </article>
+      <article data-id="pears" data-category="Fresh">
+        <div class="product-art" aria-hidden="true">🍐</div>
+        <h3>Conference pears</h3><p class="meta">Pack of 4</p>
+        <p class="price"><data value="160">£1.60</data></p>
+        <button class="outline" type="button" data-add aria-label="Add Conference pears to basket">Add to basket</button>
+      </article>
+    </div>
+  </section>
+</main>
+<footer class="wrap">Juniper Market · University project · Asda is the comparison retailer.</footer>
+<dialog id="basket" aria-labelledby="basket-title">
+  <div class="row">
+    <h2 id="basket-title">Your basket</h2>
+    <button class="outline" type="button" id="close">Close</button>
+  </div>
+  <ul id="items"></ul>
+  <p id="total"></p>
+</dialog>
+<script>
+  const cards = [...document.querySelectorAll("[data-id]")];
+  const filters = [...document.querySelectorAll("[data-filter]")];
+  const search = document.querySelector("#search");
+  const summary = document.querySelector("#summary");
+  const basket = new Map();
+  const dialog = document.querySelector("#basket");
+  const openBasket = document.querySelector("#basket-button");
+  const closeBasket = document.querySelector("#close");
+  const items = document.querySelector("#items");
+  const total = document.querySelector("#total");
+  const money = new Intl.NumberFormat("en-GB", {style:"currency", currency:"GBP"});
+  let category = "All";
+
+  function filterProducts() {
+    const query = search.value.trim().toLowerCase();
+    let visible = 0;
+    for (const card of cards) {
+      const matchesCategory = category === "All" || card.dataset.category === category ||
+        (category === "Offers" && card.hasAttribute("data-offer"));
+      card.hidden = !(matchesCategory && card.querySelector("h3").textContent.toLowerCase().includes(query));
+      if (!card.hidden) visible += 1;
+    }
+    for (const button of filters) button.setAttribute("aria-pressed", button.dataset.filter === category);
+    summary.textContent = visible === 0 ? "No matching groceries." : visible + (visible === 1 ? " product" : " products");
+  }
+
+  for (const button of filters) {
+    button.onclick = () => { category = button.dataset.filter; filterProducts(); };
+  }
+  search.oninput = filterProducts;
+  document.querySelector("#search-form").onsubmit = event => {
+    event.preventDefault();
+    filterProducts();
+    document.querySelector("#catalogue").scrollIntoView();
+  };
+  document.querySelector("#browse-offers").onclick = () => {
+    search.value = "";
+    category = "Offers";
+    filterProducts();
+    document.querySelector("#catalogue").scrollIntoView();
+  };
+
+  function renderBasket() {
+    let quantity = 0;
+    let pence = 0;
+    items.replaceChildren();
+    for (const [id, item] of basket) {
+      quantity += item.quantity;
+      pence += item.quantity * item.price;
+      const row = document.createElement("li");
+      row.className = "row";
+      const label = document.createElement("span");
+      label.textContent = item.name + " × " + item.quantity;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "outline";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", "Remove one " + item.name);
+      remove.onclick = () => {
+        item.quantity -= 1;
+        if (item.quantity === 0) basket.delete(id);
+        renderBasket();
+        (items.querySelector("button") || closeBasket).focus();
+      };
+      row.append(label, remove);
+      items.append(row);
+    }
+    openBasket.textContent = "Basket (" + quantity + ")";
+    total.textContent = quantity ? "Total " + money.format(pence / 100) : "Your basket is empty.";
+  }
+
+  for (const card of cards) {
+    card.querySelector("[data-add]").onclick = () => {
+      const id = card.dataset.id;
+      const item = basket.get(id) || {
+        name: card.querySelector("h3").textContent,
+        price: Number(card.querySelector("data").value),
+        quantity: 0
+      };
+      item.quantity += 1;
+      basket.set(id, item);
+      renderBasket();
+    };
+  }
+  openBasket.onclick = () => dialog.showModal();
+  closeBasket.onclick = () => dialog.close();
+  renderBasket();
+</script>
+<style>[hidden]{display:none!important}</style>
+</body>
+</html>
